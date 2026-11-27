@@ -331,6 +331,8 @@ export type BotSpeechEvent =
   | 'tenpai'
   | 'stolen'
   | 'opponent_tenpai'
+  | 'idle_nudge'
+  | 'idle_tenpai_tease'
   | 'greeting';
 
 export function getBotLine(botId: number, event: BotSpeechEvent): string {
@@ -375,6 +377,15 @@ export function getBotLine(botId: number, event: BotSpeechEvent): string {
         'Waduh aura Tenpai... jangan sampai salah buang ah!',
         'Gawat, ada yang udah siap Hu! Sruput kopi dulu biar tenang...',
       ],
+      idle_nudge: [
+        'Buruan buang dong, kopi Bapak keburu dingin nih!',
+        'Kelamaan mikir, kaki Bapak udah kesemutan nih!',
+        'Ayo tong, dingklik udah mulai bunyi krek-krek!',
+      ],
+      idle_tenpai_tease: [
+        'Waduh serius amat, lagi Tenpai ya?! Hehehe!',
+        'Kok senyum-senyum sendiri? Udah siap Hu ya kamu?!',
+      ],
     },
     2: {
       // Teh Sari (aggressive, cheerful fast warkop queen)
@@ -416,6 +427,15 @@ export function getBotLine(botId: number, event: BotSpeechEvent): string {
         'Hiii serem, ada yang udah Tenpai nih! Auto waspada!',
         'Waduh jangan-jangan kartuku bahaya semua nih?!',
       ],
+      idle_nudge: [
+        'Cepetan tong, mau boker nih!',
+        'Hayo mikir apa sih, gorengan keburu abis lho!',
+        'Jangan bengong dong, keburu malem nih warkopnya!',
+      ],
+      idle_tenpai_tease: [
+        'Cieee udah Tenpai nih yeee! Cepetan buang dong!',
+        'Duh deg-degan nih! Mau boker jadi ketahan gara-gara kamu!',
+      ],
     },
     3: {
       // Bang Jaka (high-faan hunter, cool & dramatic warkop legend)
@@ -456,6 +476,15 @@ export function getBotLine(botId: number, event: BotSpeechEvent): string {
       opponent_tenpai: [
         'Hmm, hawa meja mulai panas... ada yang udah Tenpai.',
         'Tenang, suhu warkop nggak gampang panik!',
+      ],
+      idle_nudge: [
+        'Kelamaan mikir, kaki udah kesemutan nih!',
+        'Buruan buang bro, kopi hitamku sampai adem!',
+        'Lama amat mikirnya... bisa kram betis jongkok terus nih!',
+      ],
+      idle_tenpai_tease: [
+        'Heh, lagi ngincer kartu menang ya? Nggak usah sok misterius!',
+        'Aura Tenpai-nya kerasa banget, tapi buang dulu dong!',
       ],
     },
   };

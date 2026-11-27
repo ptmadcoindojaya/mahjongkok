@@ -1,22 +1,32 @@
 import React from 'react';
 import { getTileNameId } from '../engine/tiles';
-import { Meld } from '../engine/types';
+import { Meld, TileSizePreset } from '../engine/types';
 import { TileBackSvg, TileSvg } from './TileSvg';
 
 interface MeldDisplayProps {
   melds: Meld[];
   showLabels: boolean;
   compact?: boolean;
+  sizePreset?: TileSizePreset;
 }
+
+const MELD_PRESET_CLASSES: Record<TileSizePreset, string> = {
+  normal: 'w-9 h-[3.1rem] sm:w-10 sm:h-[3.4rem] lg:w-[2.95rem] lg:h-[4rem]',
+  large: 'w-10 h-[3.4rem] sm:w-[2.9rem] sm:h-[3.95rem] md:w-[3.2rem] md:h-[4.35rem] lg:w-[3.5rem] lg:h-[4.75rem]',
+  jumbo: 'w-11 h-[3.75rem] sm:w-[3.2rem] sm:h-[4.35rem] md:w-[3.6rem] md:h-[4.9rem] lg:w-[3.95rem] lg:h-[5.35rem]',
+};
 
 export const MeldDisplay: React.FC<MeldDisplayProps> = ({
   melds,
   showLabels,
   compact = false,
+  sizePreset = 'large',
 }) => {
   if (melds.length === 0) return null;
 
-  const tileSize = compact ? 'w-6 h-8' : 'w-8 h-11 sm:w-9 sm:h-12';
+  const tileSize = compact
+    ? 'w-7 h-9 sm:w-8 sm:h-11'
+    : MELD_PRESET_CLASSES[sizePreset];
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">

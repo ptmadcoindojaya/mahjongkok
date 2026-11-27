@@ -63,6 +63,38 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
+          {/* Tile Size Selector */}
+          <div>
+            <label className="font-pixel text-[10px] text-cafe-gold block mb-1.5">
+              UKURAN KARTU DI TANGAN & MELD
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ['normal', 'Normal'],
+                  ['large', 'Besar'],
+                  ['jumbo', 'Jumbo'],
+                ] as const
+              ).map(([sz, label]) => (
+                <button
+                  key={sz}
+                  type="button"
+                  onClick={() => onUpdate({ tileSize: sz })}
+                  className={`pixel-btn py-1.5 font-pixel text-[9px] ${
+                    settings.tileSize === sz
+                      ? 'bg-cafe-gold text-cafe-ink'
+                      : 'bg-cafe-woodMid text-cafe-ivory/80'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="text-base text-cafe-ivory/70 mt-1 leading-tight">
+              Default &quot;Besar&quot; nyaman dibaca di layar laptop; pilih &quot;Jumbo&quot; untuk kartu ekstra lega!
+            </p>
+          </div>
+
           {/* Bot Speed */}
           <div>
             <label className="font-pixel text-[10px] text-cafe-gold block mb-1.5">

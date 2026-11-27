@@ -4,6 +4,7 @@
  */
 
 export type BgmMood = 'chill' | 'tenpai';
+export type VoiceCue = 'mumble' | 'laugh' | 'nudge' | 'shock' | 'hype';
 
 // Warm Lo-Fi Bossa-Nova / Jazz chord progression (MIDI notes):
 // Fmaj7 -> Dm9 -> Gm7 -> C13 -> Am7 -> D9 -> Gm9 -> C7b9-ish cozy turnaround
@@ -38,6 +39,7 @@ class SoundEngine {
   private bgmTimer: number | null = null;
   private bgmStep = 0;
   private userUnlocked = false;
+  private lastVoiceAt = 0;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -487,6 +489,124 @@ class SoundEngine {
       osc.start(start);
       osc.stop(start + n.d + 0.02);
     }
+  }
+
+  /**
+   * Procedural Quirky Character Voices & Distraction Sounds (Web Audio API)
+   * botId 1 = Pak Budi (deep warm baritone mumble)
+   * botId 2 = Teh Sari (bright upbeat high chatter)
+   * botId 3 = Bang Jaka (cheeky gritty mid-low swagger)
+   */
+  playCharacterVoice(botId: number, cue: VoiceCue = 'mumble') {
+    const nowMs = Date.now();
+    // Cooldown so voice clips never overlap awkwardly
+    if (nowMs - this.lastVoiceAt < 650) return;
+
+    const audio = this.getSfxOut();
+    if (!audio) return;
+    this.lastVoiceAt = nowMs;
+
+    const { ctx, out } = audio;
+    const t0 = ctx.currentTime + 0.01;
+
+    // Distinct timbre & pitch profile per character
+    const profile: {
+      baseHz: number;
+      wave: OscillatorType;
+      filterHz: number;
+      speed: number;
+      gain: number;
+    } =
+      botId === 1
+        ? { baseHz: 158, wave: 'triangle', filterHz: 680, speed: 0.088, gain: 0.16 } // Pak Budi: warm deep uncle
+        : botId === 2
+        ? { baseHz: 370, wave: 'sine', filterHz: 1850, speed: 0.064, gain: 0.14 } // Teh Sari: bright upbeat
+        : { baseHz: 215, wave: 'sawtooth', filterHz: 920, speed: 0.074, gain: 0.085 }; // Bang Jaka: cheeky gritty
+
+    const scheduleSyllable = (
+      offset: number,
+      startHz: number,
+      endHz: number,
+      dur: number,
+      volMul = 1.0,
+      overrideWave?: OscillatorType
+    ) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = overrideWave ?? profile.wave;
+      osc.frequency.setValueAtTime(startHz, t0 + offset);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(55, endHz), t0 + offset + dur);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(profile.filterHz, t0 + offset);
+      filter.Q.setValueAtTime(1.8, t0 + offset);
+
+      const peak = profile.gain * volMul;
+      gain.gain.setValueAtTime(0.0001, t0 + offset);
+      gain.gain.linearRampToValueAtTime(peak, t0 + offset + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + dur);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(out);
+
+      osc.start(t0 + offset);
+      osc.stop(t0 + offset + dur + 0.015);
+    };
+
+    if (cue === 'nudge') {
+      // Cheeky cartoon distraction "boing!" + 3 quick nudging mumble blips
+      scheduleSyllable(0, profile.baseHz * 0.85, profile.baseHz * 1.9, 0.12, 1.15, 'triangle');
+      scheduleSyllable(0.13, profile.baseHz * 1.25, profile.baseHz * 1.05, 0.06, 0.95);
+      scheduleSyllable(0.21, profile.baseHz * 1.4, profile.baseHz * 1.15, 0.06, 1.0);
+      scheduleSyllable(0.29, profile.baseHz * 1.55, profile.baseHz * 1.35, 0.075, 1.05);
+      return;
+    }
+
+    if (cue === 'laugh') {
+      // Playful staccato "he-he-he / ha-ha-ha!" chuckle
+      const pattern = [1.35, 1.22, 1.12, 1.02];
+      pattern.forEach((mul, idx) => {
+        scheduleSyllable(
+          idx * (profile.speed * 1.05),
+          profile.baseHz * mul,
+          profile.baseHz * (mul * 0.86),
+          profile.speed * 0.8,
+          1.05
+        );
+      });
+      return;
+    }
+
+    if (cue === 'shock') {
+      // Surprised rising-falling "Waaah?!" squeak-mumble
+      scheduleSyllable(0, profile.baseHz * 1.0, profile.baseHz * 1.85, 0.095, 1.15);
+      scheduleSyllable(0.105, profile.baseHz * 1.75, profile.baseHz * 0.92, 0.13, 1.0);
+      return;
+    }
+
+    if (cue === 'hype') {
+      // Punchy 3-syllable rising exclamation (Pung / Chow / Kong / Tenpai!)
+      scheduleSyllable(0, profile.baseHz * 1.0, profile.baseHz * 1.18, 0.065, 1.05);
+      scheduleSyllable(0.075, profile.baseHz * 1.18, profile.baseHz * 1.36, 0.065, 1.1);
+      scheduleSyllable(0.15, profile.baseHz * 1.35, profile.baseHz * 1.62, 0.1, 1.15);
+      return;
+    }
+
+    // Default 'mumble': 4-5 cozy indistinct syllable blips ("wah-wah-wah")
+    const ratios = [1.0, 1.18, 0.94, 1.12, 1.04];
+    ratios.forEach((r, idx) => {
+      const jitter = 0.96 + Math.random() * 0.09;
+      scheduleSyllable(
+        idx * profile.speed,
+        profile.baseHz * r * jitter,
+        profile.baseHz * r * 0.91 * jitter,
+        profile.speed * 0.78,
+        idx === ratios.length - 1 ? 0.9 : 1.0
+      );
+    });
   }
 }
 

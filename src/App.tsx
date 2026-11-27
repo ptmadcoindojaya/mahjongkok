@@ -256,6 +256,7 @@ export function App() {
       <>
         <InteractiveTutorial
           showLabels={game.settings.showLabels}
+          tileSize={game.settings.tileSize}
           soundEnabled={anyAudioOn}
           onToggleLabels={() => game.updateSettings({ showLabels: !game.settings.showLabels })}
           onToggleSound={game.toggleAllAudio}
@@ -575,14 +576,14 @@ export function App() {
 
               {game.lastDiscard && (
                 <div className="flex items-center gap-2">
-                  <span className="font-vt text-lg text-cafe-ivory/80">
+                  <span className="font-vt text-lg text-cafe-ivory/85">
                     Buangan terakhir ({game.players[game.lastDiscard.playerId].name}):
                   </span>
-                  <div className="flex items-center gap-1.5 bg-cafe-feltDark border border-cafe-gold px-1.5 py-0.5">
-                    <div className="w-5 h-7">
+                  <div className="flex items-center gap-2 bg-cafe-feltDark border-2 border-cafe-gold px-2 py-1 shadow-pixel-sm">
+                    <div className="w-8 h-11 sm:w-9 sm:h-12 shrink-0">
                       <TileSvg kind={game.lastDiscard.tile.kind} showLabel={game.settings.showLabels} />
                     </div>
-                    <span className="font-pixel text-[8px] text-cafe-gold">
+                    <span className="font-pixel text-[9px] sm:text-[10px] text-cafe-gold">
                       {getTileNameId(game.lastDiscard.tile.kind)}
                     </span>
                   </div>
@@ -640,21 +641,33 @@ export function App() {
           </div>
         </section>
 
-        {/* BOTTOM HUMAN AREA: ACTION BAR + TENPAI HELPER + HAND */}
-        <section className="shrink-0 flex flex-col gap-2 pt-1">
-          {/* Dynamic Action Bar & Tenpai Preview Strip */}
-          <div className="flex flex-wrap items-center justify-center gap-2 min-h-[42px]">
+        {/* BOTTOM HUMAN AREA: PROFILE + ACTION BAR + TENPAI + SPACIOUS WOODEN RACK */}
+        <section className="shrink-0 flex flex-col gap-1.5 pt-0.5">
+          {/* Sleek Combined Bar: Human Profile (left) + Dynamic Actions & Tenpai (center) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 min-h-[44px] px-1">
+            {/* Compact Human Profile & Dynamic Warkop Rank */}
+            <div className="shrink-0">
+              <SeatHeader
+                player={{ ...human, title: `${currentMatchRank.icon} ${currentMatchRank.title}` }}
+                isCurrentTurn={game.currentTurn === 0}
+                isDealer={game.dealerId === 0}
+                compact
+              />
+            </div>
+
+            {/* Center Dynamic Action Bar & Tenpai Preview Strip */}
+            <div className="flex-1 flex flex-wrap items-center justify-center gap-2">
             {/* CLAIMING ACTION BAR (Hu / Kong / Pung / Chow / Skip) */}
             {game.phase === 'waiting_claim' && game.pendingClaim && (
               <div className="flex flex-wrap items-center justify-center gap-2 bg-[#2b180e] border-[3px] border-cafe-gold px-3 py-2 shadow-pixel animate-tile-drop">
-                <div className="flex items-center gap-2 pr-2 border-r-2 border-cafe-ink">
-                  <div className="w-7 h-9">
+                <div className="flex items-center gap-2.5 pr-2.5 border-r-2 border-cafe-ink">
+                  <div className="w-9 h-12 sm:w-10 sm:h-[3.4rem] shrink-0">
                     <TileSvg
                       kind={game.pendingClaim.discardedTile.kind}
                       showLabel={game.settings.showLabels}
                     />
                   </div>
-                  <div className="font-vt text-lg leading-tight">
+                  <div className="font-vt text-xl leading-tight">
                     <div className="text-cafe-gold font-bold">
                       {game.players[game.pendingClaim.discarderId].name} membuang
                     </div>
@@ -806,13 +819,13 @@ export function App() {
             {/* LIVE TENPAI / KARTU TUNGGU HELPER */}
             {game.settings.showTenpaiHint &&
               (previewWaits && previewWaits.length > 0 ? (
-                <div className="flex items-center gap-2 bg-[#2b180e] border-2 border-cafe-gold px-2.5 py-1 shadow-pixel-sm">
+                <div className="flex items-center gap-2 bg-[#2b180e] border-2 border-cafe-gold px-2.5 py-1.5 shadow-pixel-sm">
                   <span className="font-pixel text-[8px] text-cafe-gold">
                     ★ BUANG INI → TUNGGU:
                   </span>
                   <div className="flex items-center gap-1">
                     {previewWaits.slice(0, 6).map((k) => (
-                      <div key={k} className="w-6 h-8" title={getTileNameId(k)}>
+                      <div key={k} className="w-8 h-11" title={getTileNameId(k)}>
                         <TileSvg kind={k} showLabel={game.settings.showLabels} />
                       </div>
                     ))}
@@ -825,13 +838,13 @@ export function App() {
                 </div>
               ) : (
                 game.currentHumanWaits.length > 0 && (
-                  <div className="flex items-center gap-2 bg-emerald-950/90 border-2 border-emerald-400 px-2.5 py-1 shadow-pixel-sm">
+                  <div className="flex items-center gap-2 bg-emerald-950/90 border-2 border-emerald-400 px-2.5 py-1.5 shadow-pixel-sm">
                     <span className="font-pixel text-[8px] text-emerald-300">
                       ★ KARTU TUNGGU (TENPAI):
                     </span>
                     <div className="flex items-center gap-1">
                       {game.currentHumanWaits.slice(0, 6).map((k) => (
-                        <div key={k} className="w-6 h-8" title={getTileNameId(k)}>
+                        <div key={k} className="w-8 h-11" title={getTileNameId(k)}>
                           <TileSvg kind={k} showLabel={game.settings.showLabels} />
                         </div>
                       ))}
@@ -839,26 +852,18 @@ export function App() {
                   </div>
                 )
               ))}
+            </div>
           </div>
 
-          {/* HUMAN WOODEN TILE RACK */}
-          <div className="cafe-wood-bg border-t-4 border-x-4 border-cafe-ink px-2.5 sm:px-4 py-2.5 shadow-pixel flex flex-col lg:flex-row items-center justify-between gap-3">
-            {/* Human Profile + Dynamic Warkop Rank */}
-            <div className="shrink-0 flex flex-col items-center lg:items-start gap-1">
-              <SeatHeader
-                player={{ ...human, title: `${currentMatchRank.icon} ${currentMatchRank.title}` }}
-                isCurrentTurn={game.currentTurn === 0}
-                isDealer={game.dealerId === 0}
-              />
-            </div>
-
+          {/* HUMAN WOODEN TILE RACK (Full-width responsive tray for Besar/Jumbo tiles + Melds!) */}
+          <div className="cafe-wood-bg border-t-4 border-x-4 border-cafe-ink px-2 sm:px-3.5 py-2.5 shadow-pixel flex flex-wrap items-end justify-center gap-y-2.5 gap-x-3 sm:gap-x-4">
             {/* Human Concealed Hand (Balatro staggered idle breathe + 3D hover tilt!) */}
             <div className="flex flex-wrap items-end justify-center gap-0.5 sm:gap-1 py-1">
               {human.hand.map((tile, idx) => (
                 <TileButton
                   key={tile.id}
                   tile={tile}
-                  size="md"
+                  handPreset={game.settings.tileSize}
                   showLabel={game.settings.showLabels}
                   interactive={isHumanDiscardTurn}
                   selected={game.selectedTileId === tile.id}
@@ -874,9 +879,15 @@ export function App() {
             </div>
 
             {/* Human Exposed Melds */}
-            <div className="shrink-0">
-              <MeldDisplay melds={human.melds} showLabels={game.settings.showLabels} />
-            </div>
+            {human.melds.length > 0 && (
+              <div className="shrink-0 pb-0.5 pl-2 border-l-2 border-cafe-ink/60">
+                <MeldDisplay
+                  melds={human.melds}
+                  showLabels={game.settings.showLabels}
+                  sizePreset={game.settings.tileSize}
+                />
+              </div>
+            )}
           </div>
         </section>
       </main>

@@ -12,14 +12,16 @@ import {
 import { getWaitingTileKinds } from '../engine/handEvaluator';
 import { evaluateWinningHand } from '../engine/scoring';
 import { getTileNameId, getWindChar, parseTileKind, sortTiles } from '../engine/tiles';
-import { Meld, Tile, TileKind } from '../engine/types';
+import { Meld, Tile, TileKind, TileSizePreset } from '../engine/types';
 import { soundEngine } from '../utils/sound';
 import { AvatarSvg } from './AvatarSvg';
 import { MeldDisplay } from './MeldDisplay';
+import { HAND_TILE_PRESET_CLASSES } from './TileButton';
 import { TileBackSvg, TileSvg } from './TileSvg';
 
 interface InteractiveTutorialProps {
   showLabels: boolean;
+  tileSize?: TileSizePreset;
   soundEnabled: boolean;
   onToggleLabels: () => void;
   onToggleSound: () => void;
@@ -121,6 +123,7 @@ const AcademyBadgeSvg: React.FC = () => (
 
 export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
   showLabels,
+  tileSize = 'large',
   soundEnabled,
   onToggleLabels,
   onToggleSound,
@@ -138,11 +141,20 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
   const [callout, setCallout] = useState<{ text: string; sub: string; color: string } | null>(null);
   const [shaking, setShaking] = useState(false);
 
-  // Sync dynamic lo-fi BGM mood during Step 5 Tenpai tension!
+  // Sync dynamic lo-fi BGM mood + Pak Budi warm voice cue on stage transition!
   useEffect(() => {
     soundEngine.setMood(
       stage === 'step5_wait_drop' || stage === 'step5_claim_mahjong' ? 'tenpai' : 'chill'
     );
+    if (stage === 'step5_claim_mahjong') {
+      soundEngine.playCharacterVoice(1, 'laugh');
+    } else if (stage === 'step2_claim_chow') {
+      soundEngine.playCharacterVoice(3, 'mumble');
+    } else if (stage === 'step3_claim_pung') {
+      soundEngine.playCharacterVoice(2, 'mumble');
+    } else if (stage !== 'graduated') {
+      soundEngine.playCharacterVoice(1, 'mumble');
+    }
     return () => {
       soundEngine.setMood('chill');
     };
@@ -597,8 +609,8 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
 
             {/* Active Table Discard Showcase (when Bang Jaka / Teh Sari / Pak Budi discards!) */}
             {activeDiscard && (
-              <div className="flex items-center gap-3 bg-[#103029]/95 border-2 border-cafe-gold px-4 py-2 shadow-pixel animate-tile-drop">
-                <div className="w-11 h-[3.75rem] animate-pulse-glow">
+              <div className="flex items-center gap-3 bg-[#103029]/95 border-2 border-cafe-gold px-4 py-2.5 shadow-pixel animate-tile-drop">
+                <div className="w-14 h-[4.75rem] animate-pulse-glow shrink-0">
                   <TileSvg kind={activeDiscard.tile.kind} showLabel={showLabels} />
                 </div>
                 <div>
@@ -752,22 +764,9 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
           </div>
 
           {/* HUMAN WOODEN TILE RACK */}
-          <div className="cafe-wood-bg border-t-4 border-x-4 border-cafe-ink px-3 sm:px-4 py-3 shadow-pixel flex flex-col lg:flex-row items-center justify-between gap-3">
-            {/* Player Badge */}
-            <div className="flex items-center gap-2 bg-[#21120a] border-2 border-cafe-ink px-2.5 py-1.5 shrink-0">
-              <div className="border-2 border-cafe-ink bg-cafe-ink">
-                <AvatarSvg playerId={0} className="w-9 h-9" />
-              </div>
-              <div>
-                <div className="font-pixel text-[9px] text-cafe-gold">Kamu (Murid)</div>
-                <div className="font-vt text-base text-cafe-ivory/75 leading-none mt-0.5">
-                  {melds.length} Set Terbuka • {hand.length} Kartu
-                </div>
-              </div>
-            </div>
-
+          <div className="cafe-wood-bg border-t-4 border-x-4 border-cafe-ink px-2.5 sm:px-4 py-2.5 shadow-pixel flex flex-wrap items-end justify-center gap-y-2.5 gap-x-3 sm:gap-x-4">
             {/* Player Concealed Hand with Spotlight on Target Tile */}
-            <div className="flex flex-wrap items-end justify-center gap-1 py-2">
+            <div className="flex flex-wrap items-end justify-center gap-0.5 sm:gap-1 py-1.5">
               {hand.map((tile, idx) => {
                 const isTarget = tile.id === targetHandTileId;
                 const isTenpaiStar = stage === 'step4_discard_tenpai' && tile.id === 'tut_char_1_a';
@@ -788,7 +787,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
                       style={{
                         animationDelay: !isTarget && !dimmed ? `${idx * 100}ms` : undefined,
                       }}
-                      className={`relative block w-11 h-[3.75rem] sm:w-12 sm:h-[4.1rem] transition-all duration-150 focus:outline-none ${
+                      className={`relative block shrink-0 ${HAND_TILE_PRESET_CLASSES[tileSize]} transition-all duration-150 focus:outline-none ${
                         isTarget
                           ? '-translate-y-3 tutorial-spotlight cursor-pointer hover:-translate-y-4 hover:scale-105 rounded-[2px]'
                           : dimmed
@@ -818,7 +817,7 @@ export const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({
               }`}
             >
               {melds.length > 0 ? (
-                <MeldDisplay melds={melds} showLabels={showLabels} />
+                <MeldDisplay melds={melds} showLabels={showLabels} sizePreset={tileSize} />
               ) : (
                 <div className="border-2 border-dashed border-cafe-ivory/25 px-3 py-2 font-vt text-base text-cafe-ivory/50">
                   Area Set Terbuka (Chow / Pung)

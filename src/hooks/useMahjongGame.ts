@@ -33,10 +33,11 @@ import {
   TileKind,
   WindValue,
 } from '../engine/types';
-import { soundEngine } from '../utils/sound';
+import { soundEngine, VoiceCue } from '../utils/sound';
 
 const INITIAL_SETTINGS: GameSettings = {
   minFaan: 0,
+  tileSize: 'large',
   showLabels: true,
   showTenpaiHint: true,
   botSpeed: 'normal',
@@ -143,8 +144,14 @@ export function useMahjongGame() {
   const speechIdRef = useRef(1);
   const speechFadeTimerRef = useRef<number | null>(null);
   const speechClearTimerRef = useRef<number | null>(null);
+  const activeSpeechRef = useRef<ActiveSpeech | null>(null);
+  const lastIdleBanterAtRef = useRef<number>(0);
   const lastTenpaiAnnouncedRef = useRef(false);
   const roundWind: WindValue = WIND_ORDER[roundWindIndex % 4];
+
+  useEffect(() => {
+    activeSpeechRef.current = activeSpeech;
+  }, [activeSpeech]);
 
   useEffect(() => {
     soundEngine.configure({
@@ -203,8 +210,8 @@ export function useMahjongGame() {
     setActiveSpeech(null);
   }, []);
 
-  /** Single-speaker bot speech bubble with smooth auto-dismiss (~4s total) */
-  const setBotSpeech = useCallback((botId: PlayerId, line: string) => {
+  /** Single-speaker bot speech bubble with smooth auto-dismiss (~4s) + procedural voice! */
+  const setBotSpeech = useCallback((botId: PlayerId, line: string, cue: VoiceCue = 'mumble') => {
     if (botId === 0) return;
     if (speechFadeTimerRef.current !== null) {
       window.clearTimeout(speechFadeTimerRef.current);
@@ -214,6 +221,7 @@ export function useMahjongGame() {
     }
     const id = speechIdRef.current++;
     setActiveSpeech({ id, playerId: botId, text: line, fading: false });
+    soundEngine.playCharacterVoice(botId, cue);
 
     speechFadeTimerRef.current = window.setTimeout(() => {
       setActiveSpeech((curr) => (curr?.id === id ? { ...curr, fading: true } : curr));
@@ -366,7 +374,7 @@ export function useMahjongGame() {
       setPhase('round_over');
       soundEngine.playWinFanfare();
       if (!winner.isHuman) {
-        setBotSpeech(winnerId, getBotLine(winnerId, 'hu'));
+        setBotSpeech(winnerId, getBotLine(winnerId, 'hu'), 'laugh');
       } else {
         clearBotSpeech();
       }
@@ -503,7 +511,7 @@ export function useMahjongGame() {
           setPlayers(updated);
           setLastDiscard(null);
           setCurrentTurn(bid);
-          setBotSpeech(bid, getBotLine(bid, isKong ? 'kong' : 'pung'));
+          setBotSpeech(bid, getBotLine(bid, isKong ? 'kong' : 'pung'), 'hype');
           soundEngine.playClaim(isKong ? 'kong' : 'pung');
           triggerCallout(
             isKong ? 'KONG!' : 'PUNG!',
@@ -570,7 +578,7 @@ export function useMahjongGame() {
           setLastDiscard(null);
           setCurrentTurn(nextSeat);
           setJustKonged(false);
-          setBotSpeech(nextSeat, getBotLine(nextSeat, 'chow'));
+          setBotSpeech(nextSeat, getBotLine(nextSeat, 'chow'), 'hype');
           soundEngine.playClaim('chow');
           triggerCallout(
             'CHOW!',
@@ -799,7 +807,7 @@ export function useMahjongGame() {
       setLastDiscard(null);
       setCurrentTurn(0);
       if (discarderId !== 0) {
-        setBotSpeech(discarderId, getBotLine(discarderId, 'stolen'));
+        setBotSpeech(discarderId, getBotLine(discarderId, 'stolen'), 'shock');
       }
       soundEngine.playClaim(isKong ? 'kong' : 'pung');
       triggerCallout(
@@ -863,7 +871,7 @@ export function useMahjongGame() {
       setCurrentTurn(0);
       setJustKonged(false);
       if (discarderId !== 0) {
-        setBotSpeech(discarderId, getBotLine(discarderId, 'stolen'));
+        setBotSpeech(discarderId, getBotLine(discarderId, 'stolen'), 'shock');
       }
       soundEngine.playClaim('chow');
       triggerCallout(
@@ -991,7 +999,7 @@ export function useMahjongGame() {
         );
         setPlayers(updated);
         setJustKonged(true);
-        setBotSpeech(currentTurn, getBotLine(currentTurn, 'kong'));
+        setBotSpeech(currentTurn, getBotLine(currentTurn, 'kong'), 'hype');
         soundEngine.playClaim('kong');
         triggerCallout('KONG TERTUTUP!', `${bot.name} menyusun 4 kembar!`, 'crimson', {
           chipText: '4 KEMBAR +1 KARTU!',
@@ -1017,7 +1025,7 @@ export function useMahjongGame() {
         });
         setPlayers(updated);
         setJustKonged(true);
-        setBotSpeech(currentTurn, getBotLine(currentTurn, 'kong'));
+        setBotSpeech(currentTurn, getBotLine(currentTurn, 'kong'), 'hype');
         soundEngine.playClaim('kong');
         triggerCallout('TAMBAH KONG!', `${bot.name} melengkapi Kong!`, 'crimson', {
           chipText: '4 KEMBAR +1 KARTU!',
@@ -1034,7 +1042,7 @@ export function useMahjongGame() {
       const remaining = bot.hand.filter((t) => t.id !== tileToDiscard.id);
       const waits = getWaitingTileKinds(remaining, bot.melds);
       if (waits.length > 0 && Math.random() < 0.45) {
-        setBotSpeech(currentTurn, getBotLine(currentTurn, 'tenpai'));
+        setBotSpeech(currentTurn, getBotLine(currentTurn, 'tenpai'), 'hype');
       }
 
       executeDiscard(currentTurn, tileToDiscard);
@@ -1144,11 +1152,45 @@ export function useMahjongGame() {
     if (currentHumanWaits.length > 0 && !lastTenpaiAnnouncedRef.current) {
       lastTenpaiAnnouncedRef.current = true;
       const nervousBot = ([1, 2, 3] as PlayerId[])[Math.floor(Math.random() * 3)];
-      setBotSpeech(nervousBot, getBotLine(nervousBot, 'opponent_tenpai'));
+      setBotSpeech(nervousBot, getBotLine(nervousBot, 'opponent_tenpai'), 'shock');
     } else if (currentHumanWaits.length === 0) {
       lastTenpaiAnnouncedRef.current = false;
     }
   }, [currentHumanWaits.length, setBotSpeech]);
+
+  // Occasional playful idle banter while the human player is thinking (with cooldown & single-speaker safety)
+  useEffect(() => {
+    const isPlayerThinking =
+      (phase === 'playing_discard' && currentTurn === 0) || phase === 'waiting_claim';
+    if (!isPlayerThinking) return;
+
+    let timerId: number | null = null;
+    const scheduleNextNudge = (delayMs: number) => {
+      timerId = window.setTimeout(() => {
+        const now = Date.now();
+        const cooldownPassed = now - lastIdleBanterAtRef.current >= 12000;
+        if (cooldownPassed && !activeSpeechRef.current) {
+          lastIdleBanterAtRef.current = now;
+          const randomBot = ([1, 2, 3] as PlayerId[])[Math.floor(Math.random() * 3)];
+          const playerNearWin = currentHumanWaits.length > 0 || discardTenpaiMap.size > 0;
+          if (playerNearWin && Math.random() < 0.55) {
+            setBotSpeech(randomBot, getBotLine(randomBot, 'idle_tenpai_tease'), 'laugh');
+          } else {
+            setBotSpeech(randomBot, getBotLine(randomBot, 'idle_nudge'), 'nudge');
+          }
+        }
+        // Gently check again later if player is still pondering
+        scheduleNextNudge(13000 + Math.floor(Math.random() * 4000));
+      }, delayMs);
+    };
+
+    // Wait 6–8.5 seconds of player thinking before first cheeky warkop nudge
+    scheduleNextNudge(6000 + Math.floor(Math.random() * 2500));
+
+    return () => {
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [phase, currentTurn, currentHumanWaits.length, discardTenpaiMap.size, setBotSpeech]);
 
   const updateSettings = useCallback((patch: Partial<GameSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));

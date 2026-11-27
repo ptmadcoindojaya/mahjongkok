@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { getTileNameId } from '../engine/tiles';
-import { Tile } from '../engine/types';
+import { Tile, TileSizePreset } from '../engine/types';
 import { TileSvg } from './TileSvg';
 
 interface TileButtonProps {
   tile: Tile;
   size?: 'xs' | 'sm' | 'md' | 'lg';
+  handPreset?: TileSizePreset;
   showLabel?: boolean;
   interactive?: boolean;
   selected?: boolean;
@@ -20,15 +21,25 @@ interface TileButtonProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<TileButtonProps['size']>, string> = {
-  xs: 'w-7 h-9',
-  sm: 'w-8 h-11 sm:w-9 sm:h-12',
-  md: 'w-11 h-[3.75rem] sm:w-12 sm:h-[4.1rem] md:w-[3.25rem] md:h-[4.4rem]',
-  lg: 'w-14 h-[4.8rem] sm:w-16 sm:h-[5.4rem]',
+  xs: 'w-8 h-11 sm:w-9 sm:h-[3.1rem] lg:w-10 lg:h-[3.4rem]',
+  sm: 'w-10 h-[3.4rem] sm:w-11 sm:h-[3.75rem]',
+  md: 'w-[3.2rem] h-[4.35rem] sm:w-[3.7rem] sm:h-[5rem] md:w-[4.15rem] md:h-[5.65rem] lg:w-[4.6rem] lg:h-[6.25rem]',
+  lg: 'w-16 h-[5.4rem] sm:w-[4.5rem] sm:h-[6.1rem]',
+};
+
+export const HAND_TILE_PRESET_CLASSES: Record<TileSizePreset, string> = {
+  normal:
+    'w-11 h-[3.75rem] sm:w-[3.25rem] sm:h-[4.4rem] md:w-[3.45rem] md:h-[4.7rem] lg:w-[3.75rem] lg:h-[5.1rem]',
+  large:
+    'w-[3.2rem] h-[4.35rem] sm:w-[3.7rem] sm:h-[5rem] md:w-[4.15rem] md:h-[5.65rem] lg:w-[4.6rem] lg:h-[6.25rem]',
+  jumbo:
+    'w-[3.45rem] h-[4.7rem] sm:w-[4.05rem] sm:h-[5.5rem] md:w-[4.6rem] md:h-[6.25rem] lg:w-[5.15rem] lg:h-[7rem]',
 };
 
 export const TileButton: React.FC<TileButtonProps> = ({
   tile,
   size = 'md',
+  handPreset,
   showLabel = true,
   interactive = false,
   selected = false,
@@ -48,7 +59,8 @@ export const TileButton: React.FC<TileButtonProps> = ({
     hovering: false,
   });
 
-  const baseClass = `relative inline-block select-none ${SIZE_CLASSES[size]}`;
+  const resolvedSizeClass = handPreset ? HAND_TILE_PRESET_CLASSES[handPreset] : SIZE_CLASSES[size];
+  const baseClass = `relative inline-block shrink-0 select-none ${resolvedSizeClass}`;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!interactive) return;
@@ -102,19 +114,19 @@ export const TileButton: React.FC<TileButtonProps> = ({
             ? 'z-20 drop-shadow-[0_10px_0_rgba(26,18,14,0.85)]'
             : 'drop-shadow-[0_4px_0_rgba(26,18,14,0.75)]'
         } ${shouldBreathe ? 'animate-tile-breathe' : ''} ${
-          isNewDraw ? 'ml-2 sm:ml-3 animate-tile-drop' : ''
+          isNewDraw ? 'ml-3 sm:ml-4 animate-tile-drop' : ''
         }`}
       >
         <TileSvg kind={tile.kind} showLabel={showLabel} />
         {isNewDraw && (
-          <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-cafe-gold text-cafe-ink font-pixel text-[7px] px-1 py-0.5 border border-cafe-ink leading-none whitespace-nowrap shadow-pixel-sm">
+          <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-cafe-gold text-cafe-ink font-pixel text-[8px] px-1.5 py-0.5 border-2 border-cafe-ink leading-none whitespace-nowrap shadow-pixel-sm">
             BARU
           </span>
         )}
         {hasTenpaiHint && (
           <span
             title="Buang kartu ini untuk masuk kondisi Menunggu (Tenpai)!"
-            className="absolute -top-2 -right-1 w-3.5 h-3.5 bg-cafe-crimson text-cafe-gold border border-cafe-ink flex items-center justify-center font-pixel text-[8px] leading-none"
+            className="absolute -top-2 -right-1 w-4 h-4 bg-cafe-crimson text-cafe-gold border border-cafe-ink flex items-center justify-center font-pixel text-[9px] leading-none"
           >
             ★
           </span>

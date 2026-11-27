@@ -109,8 +109,11 @@ export type GamePhase =
   | 'round_over'
   | 'match_over';
 
+export type TileSizePreset = 'normal' | 'large' | 'jumbo';
+
 export interface GameSettings {
   minFaan: 0 | 1 | 3;
+  tileSize: TileSizePreset;
   showLabels: boolean;
   showTenpaiHint: boolean;
   botSpeed: 'slow' | 'normal' | 'fast';
